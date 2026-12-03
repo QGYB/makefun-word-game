@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Wordfall Forge</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f8efda;
+      --muted: #b6c2cb;
+      --mint: #a6f3d6;
+      --gold: #ffb965;
+      --line: #3b4b56;
+      --panel: #182630;
+      font-family: system-ui, sans-serif;
+      background: #0a1219;
+      color: var(--ink);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; }
+    [hidden] { display: none !important; }
+    #stage {
+      width: 1280px; height: 720px; position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(var(--scale, 1)); overflow: hidden;
+      background: radial-gradient(ellipse at 13% 15%, #263741, #101b24 54%, #0b151e);
+    }
+    h1, h2, p { margin: 0; }
+    button {
+      cursor: pointer; border: 0; border-radius: 6px; font: inherit; font-weight: 900;
+      background: var(--gold); color: #181c21; box-shadow: 0 5px #ae682d;
+    }
+    button:hover { background: #ffce91; }
+    button:active { transform: translateY(3px); box-shadow: 0 2px #ae682d; }
+    button:focus-visible { outline: 3px solid white; outline-offset: 5px; }
+    .mono, .label, kbd { font-family: ui-monospace, Consolas, monospace; }
+    .label { color: var(--muted); font-size: 18px; letter-spacing: .12em; font-weight: 800; }
+    .topline {
+      height: 77px; margin: 0 52px; display: flex; align-items: center;
+      justify-content: space-between; border-bottom: 1px solid var(--line);
+    }
+    .brand { color: var(--gold); font-size: 22px; font-weight: 950; letter-spacing: .08em; }
+    .life { color: #ff9f84; letter-spacing: 5px; }
+    .cover-grid {
+      display: grid; grid-template-columns: 1.14fr 1fr; gap: 62px;
+      margin: 48px 52px 0;
+    }
+    .cover-title { font-size: 115px; font-weight: 1000; line-height: .84; letter-spacing: -.079em; }
+    .cover-title span { color: var(--gold); display: block; }
+    .tagline { font-size: 30px; line-height: 1.18; font-weight: 730; margin: 26px 0; }
+    .example {
+      display: flex; align-items: center; gap: 7px; margin: 25px 0 33px;
+    }
+    .tile {
+      width: 47px; height: 49px; flex-shrink: 0; border-radius: 6px; display: grid; place-items: center;
+      background: #f7e8c8; color: #18212a; border-bottom: 4px solid #bc9f71;
+      font: 900 31px/1 ui-monospace, Consolas, monospace;
+    }
+    .tile.vowel { background: var(--mint); border-color: #5eae96; }
+    .example .result { font-size: 30px; color: var(--mint); font-weight: 950; }
+    .example .arrow { margin: 0 6px; font-size: 26px; color: var(--gold); }
+    .start-button { padding: 14px 24px; font-size: 26px; min-width: 218px; }
+    .start-hint { margin-left: 18px; font-size: 18px; color: var(--muted); }
+    .manual {
+      border: 1px solid var(--line); border-radius: 10px; background: #17242de8;
+      padding: 27px 30px 0; box-shadow: 0 10px 0 #090f155e;
+    }
+    .manual h2 { font-size: 36px; letter-spacing: -.035em; padding-bottom: 14px; color: var(--gold); }
+    .rule { padding: 12px 0; border-top: 1px solid var(--line); }
+    .rule h3 { font-size: 23px; margin: 0 0 4px; }
+    .rule p { font-size: 21px; line-height: 1.36; color: #d0d9dc; }
+    .rule kbd { color: var(--mint); font-weight: 900; }
+    .cover-footer { position: absolute; left: 52px; right: 52px; bottom: 34px; color: var(--muted); font-size: 18px; }
+    .hud { display: flex; gap: 36px; align-items: center; font-weight: 850; font-size: 24px; }
+    .hud span.label { font-size: 15px; margin-right: 7px; }
+    .arena {
+      display: grid; grid-template-columns: 730px 1fr; gap: 24px;
+      margin: 23px 52px 0;
+    }
+    #board {
+      height: 403px; position: relative; overflow: hidden; border: 1px solid var(--line);
+      border-radius: 9px; background: #101d27; cursor: ew-resize;
+    }
+    #lanes { position: absolute; inset: 0; display: flex; }
+    .lane { flex: 1; border-right: 1px solid #344651; text-align: center; padding: 9px; }
+    .lane:last-child { border: 0; }
+    .lane.selected { background: linear-gradient(#284137a0, #21413e35 35%, #87fbd73c); color: var(--mint); }
+    #catch-line { position: absolute; inset: auto 0 24px; border-top: 2px dashed #708987; opacity: .65; }
+    #paddle { position: absolute; bottom: 10px; width: 20%; height: 12px; padding: 0 13px; }
+    #paddle::after { content: ''; display: block; height: 100%; border-radius: 2px 2px 9px 9px; background: var(--mint); box-shadow: 0 0 25px #8effd681; }
+    #drops { position: absolute; inset: 0; pointer-events: none; }
+    #drops .tile { position: absolute; transform: translateX(-50%); width: 63px; height: 63px; font-size: 42px; box-shadow: 0 5px 18px #071017a0; }
+    .feedback {
+      background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--mint);
+      border-radius: 9px; padding: 17px 20px; min-height: 218px;
+    }
+    .feedback[data-kind="danger"] { border-top-color: #ff9f84; }
+    .feedback[data-kind="hint"] { border-top-color: var(--gold); }
+    #feedback-word { font-size: 58px; line-height: 1.08; letter-spacing: -.055em; font-weight: 1000; margin-top: 9px; color: var(--ink); }
+    #feedback-points { font-size: 31px; font-weight: 950; color: var(--mint); }
+    #feedback-note { font-size: 20px; color: var(--gold); font-weight: 800; margin-top: 6px; }
+    .word-list { list-style: none; padding: 0; margin: 10px 0 0; }
+    .word-list li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; font-size: 25px; font-weight: 900; }
+    .word-list li span { color: var(--mint); }
+    .history { margin: 20px 0 0; }
+    .tray-panel { padding: 14px 16px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; margin-top: 13px; }
+    .tray-panel[data-full="true"] { border-color: #ff9f84; }
+    .tray-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    #tray { display: flex; gap: 7px; }
+    #tray .tile { width: 59px; height: 51px; }
+    #tray .empty { background: #101b22; border: 1px dashed #52646d; }
+    .tray-row { display: flex; gap: 17px; align-items: center; }
+    #forge { flex: 1; padding: 10px 0; font-size: 23px; }
+    .play-footer { margin: 13px 52px 0; font-size: 18px; color: var(--muted); }
+    .quiet { color: var(--muted); background: none; box-shadow: none; border: 1px solid var(--line); padding: 6px 12px; font-size: 17px; }
+    .quiet:hover { background: var(--panel); color: var(--ink); }
+    .end-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin: 63px 52px 0; }
+    .end-title { font-size: 91px; line-height: .97; letter-spacing: -.065em; margin-bottom: 15px; }
+    #end-reason { font-size: 26px; color: var(--muted); }
+    .end-score { font-size: 108px; font-weight: 1000; line-height: 1; letter-spacing: -.07em; color: var(--gold); margin: 21px 0 10px; }
+    .record { font-size: 25px; margin-bottom: 27px; color: var(--mint); font-weight: 800; }
+    .end-words { min-height: 315px; align-self: start; padding: 23px 29px; border: 1px solid var(--line); border-top: 4px solid var(--mint); border-radius: 9px; background: var(--panel); }
+    .end-words h2 { font-size: 32px; }
+    .end-words li { font-size: 33px; padding: 10px 0; }
+    #end-count { font-size: 21px; color: var(--muted); margin-top: 17px; }
+    #paused { position: absolute; inset: 0; background: #080e17d9; display: grid; place-content: center; text-align: center; }
+    #paused h2 { font-size: 85px; margin-bottom: 18px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  </style>
+</head>
+<body>
+  <main id="stage">
+    <section id="start">
+      <header class="topline"><span class="brand">WORDFALL FORGE</span><span class="label">A 2½-MINUTE WORD ARCADE</span></header>
+      <div class="cover-grid">
+        <div>
+          <h1 class="cover-title">WORDFALL <span>FORGE</span></h1>
+          <p class="tagline">Catch a letter shower.<br>Forge the longest word you can hold.</p>
+          <div class="example" aria-label="The letters T E N A L P forge PLANET">
+            <span class="tile">T</span><span class="tile vowel">E</span><span class="tile">N</span>
+            <span class="tile vowel">A</span><span class="tile">L</span><span class="tile">P</span>
+            <span class="arrow" aria-hidden="true">→</span><strong class="result">PLANET</strong>
+          </div>
+          <button class="start-button" data-action="start">Play the shift</button>
+          <span class="start-hint">Press <kbd>ENTER</kbd> or click</span>
+        </div>
+        <div class="manual">
+          <h2>How to play</h2>
+          <div class="rule"><h3>Catch what you need</h3><p>Move the catcher with <kbd>←</kbd> <kbd>→</kbd> or slide your mouse across the lanes.</p></div>
+          <div class="rule"><h3>Forge a word of 3+ letters</h3><p>Press <kbd>SPACE</kbd> or click <kbd>FORGE</kbd>. Your longest match scores and unused letters stay.</p></div>
+          <div class="rule"><h3>Chain clean forges</h3><p>Use the whole tray for a bonus. Keep clearing it to grow your chain.</p></div>
+          <div class="rule"><h3>Watch the ninth tile</h3><p>An overflow dumps the tray and costs a life. The letter rain speeds up each level.</p></div>
+        </div>
+      </div>
+      <p class="cover-footer mono">8 TRAY SLOTS &nbsp; / &nbsp; 3 LIVES &nbsp; / &nbsp; 5 SPEED LEVELS</p>
+    </section>
+    <section id="play" hidden>
+      <header class="topline">
+        <span class="brand">WORDFALL FORGE</span>
+        <div class="hud">
+          <div><span class="label">SCORE</span><strong id="score">0</strong></div>
+          <div><span class="label">LEVEL</span><strong id="level">1</strong></div>
+          <div><span class="label">TIME</span><strong class="mono" id="time">2:30</strong></div>
+          <div><span class="label">LIVES</span><strong class="life" id="lives">♥♥♥</strong></div>
+          <button class="quiet" data-action="pause">Pause</button>
+        </div>
+      </header>
+      <div class="arena">
+        <div>
+          <div id="board" aria-label="Five falling letter lanes. Move the pointer to a lane to catch its letters.">
+            <div id="lanes" aria-hidden="true"></div>
+            <div id="catch-line"></div>
+            <div id="paddle"></div>
+            <div id="drops" aria-hidden="true"></div>
+          </div>
+          <div class="tray-panel">
+            <div class="tray-head label"><span>FORGE TRAY</span><span id="tray-size">0 / 8</span></div>
+            <div class="tray-row"><div id="tray"></div><button id="forge" data-action="forge">FORGE</button></div>
+          </div>
+        </div>
+        <div>
+          <div class="feedback" aria-live="polite" aria-atomic="true">
+            <p class="label" id="feedback-label">AT THE ANVIL</p>
+            <p id="feedback-word">READY</p>
+            <p id="feedback-points"></p>
+            <p id="feedback-note">Catch letters to make a word.</p>
+          </div>
+          <div class="history">
+            <p class="label">RECENT WORDS</p>
+            <ol id="recent" class="word-list"></ol>
+          </div>
+        </div>
+      </div>
+      <p class="play-footer">Move with <kbd>←</kbd> <kbd>→</kbd> or mouse &nbsp;·&nbsp; <kbd>SPACE</kbd> or click <strong>FORGE</strong> &nbsp;·&nbsp; <kbd>ESC</kbd> to pause</p>
+    </section>
+    <section id="end" hidden>
+      <header class="topline"><span class="brand">WORDFALL FORGE</span><span class="label">GAME OVER</span></header>
+      <div class="end-grid">
+        <div>
+          <h2 class="end-title">Shift over</h2>
+          <p id="end-reason"></p>
+          <p class="end-score" id="end-score"></p>
+          <p class="label">FINAL SCORE</p>
+          <p class="record" id="end-best"></p>
+          <button class="start-button" data-action="start">Forge again</button>
+          <span class="start-hint">Press <kbd>ENTER</kbd> or click</span>
+        </div>
+        <div class="end-words">
+          <h2>Best words</h2>
+          <ol id="best-words" class="word-list"></ol>
+          <p id="end-count"></p>
+        </div>
+      </div>
+    </section>
+    <section id="paused" hidden><h2>Paused</h2><button class="start-button" data-action="pause">Resume</button></section>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
